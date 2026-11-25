@@ -2,13 +2,13 @@
 
 This is my COMP 3106 (Fall 2026) project. I'm trying to grade how badly a coffee leaf is damaged by pests or disease, from a single photo of the leaf.
 
-The dataset labels each leaf with its main problem (such as leaf miner, rust, brown leaf spot, cercospora, or healthy) and a severity grade from 0 to 4. Most work on this data trains one CNN to predict the grade directly. I wanted something that can also explain the grade it gives, so I split the job into three steps:
+The dataset labels each leaf with its main problem (such as leaf miner, rust, brown leaf spot, cercospora, or healthy) and a severity grade from 0 to 4. Most work on this data trains one CNN to predict the grade directly. I wanted something that can also explain the grade it gives, so the system has three steps:
 
 1. A CNN pretrained on ImageNet is fine-tuned to tell which problem the leaf has.
 2. I measure how much of the leaf is damaged by clustering its pixel colours with k-means in CIELAB. This step works without any pixel labels.
 3. A small Mamdani fuzzy system takes that percentage, along with how dark the damage is and how many spots there are, and turns it into a grade. It also gives a short reason for each grade and flags leaves that are close to the boundary between two grades.
 
-To see whether this is worth it, I compare it with a CNN that predicts the grade directly, and with the 86.51% that Esgario et al. (2020) got on the same data.
+To evaluate it, I compare it with a CNN that predicts the grade directly, and with the 86.51% that Esgario et al. (2020) got on the same data.
 
 ## Set up
 
