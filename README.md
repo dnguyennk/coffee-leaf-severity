@@ -1,0 +1,31 @@
+# Coffee leaf severity grading
+
+This is my COMP 3106 (Fall 2026) project. I'm trying to grade how badly a coffee leaf is damaged by pests or disease, from a single photo of the leaf.
+
+The dataset labels each leaf with its main problem (such as leaf miner, rust, brown leaf spot, cercospora, or healthy) and a severity grade from 0 to 4. Most work on this data trains one CNN to predict the grade directly. I wanted something that can also explain the grade it gives, so I split the job into three steps:
+
+1. A CNN pretrained on ImageNet is fine-tuned to tell which problem the leaf has.
+2. I measure how much of the leaf is damaged by clustering its pixel colours with k-means in CIELAB. This step works without any pixel labels.
+3. A small Mamdani fuzzy system takes that percentage, along with how dark the damage is and how many spots there are, and turns it into a grade. It also gives a short reason for each grade and flags leaves that are close to the boundary between two grades.
+
+To see whether this is worth it, I compare it with a CNN that predicts the grade directly, and with the 86.51% that Esgario et al. (2020) got on the same data.
+
+## Set up
+
+I used Python 3.12.
+
+    python3 -m venv .venv
+    source .venv/bin/activate
+    pip install -r requirements.txt
+
+## Data
+
+The images come from BRACOL (Krohling, Esgario and Ventura, 2019). I got them from the authors' repo, [esgario/lara2018](https://github.com/esgario/lara2018), and use two folders from it with the same layout:
+
+    data/
+      classification/   leaf/ (the photos) and dataset.csv (the labels)
+      segmentation/     images/ and annotations/ (500 leaves with masks)
+
+Like the authors, I use the 1,685 leaves listed in `dataset.csv` (the folder has 1,747 photos in total). The masks are black for background, green for leaf and red for damage. I use them to check my damage percentages.
+
+The data isn't in this repo because it's too big.
