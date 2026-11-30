@@ -3,7 +3,7 @@ import argparse
 import numpy as np
 import pandas as pd
 from PIL import Image
-from skimage import measure, morphology
+from skimage import measure, morphology, segmentation
 from skimage.color import rgb2lab
 from src.data import load_masked_leaves, read_mask
 
@@ -22,7 +22,8 @@ def leaf_mask(lab):
     colourful = np.hypot(lab[..., 1], lab[..., 2]) > MIN_SATURATION * lab[..., 0]
     regions = measure.label(colourful)
     leaf = regions == np.argmax(np.bincount(regions.ravel())[1:]) + 1  # Keep the biggest region
-    return morphology.remove_small_holes(leaf, max_size=5000)  # Shiny or pale spots inside the leaf have little colour too
+    holes = morphology.remove_small_holes(leaf, max_size=5000) & ~leaf  # Shiny or pale spots have little colour too
+    return leaf | segmentation.clear_border(holes)  # Gaps at the border of the photo are paper, so they stay out
 
 def kmeans(x, k, steps=100):
     centres = [x.mean(axis=0)]
