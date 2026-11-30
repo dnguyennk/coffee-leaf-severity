@@ -10,6 +10,8 @@ The dataset labels each leaf with its main problem (such as leaf miner, rust, br
 
 To evaluate it, I compare it with a CNN that predicts the grade directly. I trained that CNN the same way as Esgario et al. (2020), and it gets 84.13% on the test set, which matches their single-task ResNet-50. Their best result on this data is 86.51%, from a multi-task model.
 
+I check the damage percentage against the hand-drawn masks. I chose the k-means settings on 425 masks and tested once on the other 75, which belong to the test set. There the mean absolute error is 1.41 percentage points, and the mean IoU is 0.614 on the 62 leaves that have damage.
+
 ## Set up
 
 I used Python 3.11.
