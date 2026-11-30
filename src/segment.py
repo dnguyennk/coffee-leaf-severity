@@ -8,10 +8,10 @@ from skimage.color import rgb2lab
 from src.data import load_masked_leaves, read_mask
 
 WIDTH = 512  # Same width as the classification photos
-MIN_CHROMA = 15  # The paper and the shadows on it are grey, the leaf is colourful
+MIN_SATURATION = 0.4  # Chroma / L*, low for the paper and for the shadows on it
 K = 5
 CUTOFF = 12  # Degrees of hue towards yellow/red, compared with the healthy leaf
-OPEN_RADIUS = 2  # In pixels, wide enough to remove thin veins and specks
+OPEN_RADIUS = 2  # In pixels, wide enough to remove specks and thin lines
 
 def read_lab(path):
     image = Image.open(path).convert("RGB")
@@ -19,13 +19,17 @@ def read_lab(path):
     return rgb2lab(np.asarray(image.resize((WIDTH, height), Image.BILINEAR)))
 
 def leaf_mask(lab):
-    colourful = np.hypot(lab[..., 1], lab[..., 2]) > MIN_CHROMA
+    colourful = np.hypot(lab[..., 1], lab[..., 2]) > MIN_SATURATION * lab[..., 0]
     regions = measure.label(colourful)
     leaf = regions == np.argmax(np.bincount(regions.ravel())[1:]) + 1  # Keep the biggest region
-    return morphology.remove_small_holes(leaf, max_size=5000)  # Dark spots inside the leaf have little colour too
+    return morphology.remove_small_holes(leaf, max_size=5000)  # Shiny or pale spots inside the leaf have little colour too
 
 def kmeans(x, k, steps=100):
-    centres = x[np.random.default_rng(0).choice(len(x), k, replace=False)]
+    centres = [x.mean(axis=0)]
+    while len(centres) < k:  # Next centre is the pixel farthest from the others, so small spots get one too
+        distance = np.min([((x - c) ** 2).sum(axis=1) for c in centres], axis=0)
+        centres.append(x[np.argmax(distance)])
+    centres = np.array(centres)
     for _ in range(steps):
         # Give each pixel to its nearest centre, then move each centre to the mean of its pixels
         groups = np.argmin(((x[:, None] - centres) ** 2).sum(axis=2), axis=1)
@@ -36,7 +40,7 @@ def kmeans(x, k, steps=100):
     return groups, centres
 
 def find_damage(lab, k=K, cutoff=CUTOFF):
-    """Leaf mask, and the damage before and after removing thin veins and specks"""
+    """Leaf mask, and the damage before and after opening"""
     leaf = leaf_mask(lab)
     groups, centres = kmeans(lab[leaf][:, 1:], k)  # Only a* and b*, so shadows change the result less
     hue = np.degrees(np.arctan2(centres[:, 1], centres[:, 0]))
@@ -78,5 +82,5 @@ if __name__ == "__main__":
     print(f"{len(results)} leaves, {healthy.sum()} with no damage in the mask")
     for name in ("before", "after"):
         error = (results[name] - results["true"]).abs()
-        print(f"{name} removing veins: MAE {error.mean():.2f} points, IoU {results[name + '_iou'][~healthy].mean():.3f}, "
+        print(f"{name} opening: MAE {error.mean():.2f} points, IoU {results[name + '_iou'][~healthy].mean():.3f}, "
               f"MAE on healthy leaves {error[healthy].mean():.2f}")
