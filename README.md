@@ -8,7 +8,7 @@ The dataset labels each leaf with its main problem (such as leaf miner, rust, br
 2. I measure how much of the leaf is damaged by clustering its pixel colours with k-means in CIELAB. This step works without any pixel labels.
 3. A small Mamdani fuzzy system takes that percentage, along with how dark the damage is and how many spots there are, and turns it into a grade. It also gives a short reason for each grade and flags leaves that are close to the boundary between two grades.
 
-To evaluate it, I compare it with a CNN that predicts the grade directly. I trained that CNN the same way as Esgario et al. (2020), and it gets 84.13% on the test set, which matches their single-task ResNet-50. Their best result on this data is 86.51%, from a multi-task model.
+To evaluate it, I compare it with a CNN that predicts the grade directly. I trained that CNN the same way as Esgario et al. (2020), and it gets 84.13% on the test set, which matches their single-task ResNet-50. Their multi-task ResNet-50 gets 86.51%, and the highest result in their paper is 86.9%, from a multi-task AlexNet.
 
 On the same 252 test leaves, my system gets 77.78% (196/252), and 98.8% of its grades are at most one grade off. Fixed thresholds of 5, 10 and 15% on the same percentage also get 77.78%, so the fuzzy rules don't improve the accuracy. The flag marks 42 leaves as close to a boundary, and 28 of the 56 wrong grades are on these leaves. I looked at six of the largest errors: in four of them k-means misses pale rust, and in the other two it counts yellow tissue and veins as damage.
 
